@@ -57,6 +57,6 @@ This project is for educational and research purposes. Please ensure you comply 
 
 ---
 
-**Note:**
-- API keys and sensitive information should not be committed to version control.
-- For production use, review error handling and security best practices.
+Team members:-
+- Priyanshu Singh
+
