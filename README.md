@@ -1,20 +1,19 @@
-# RAG (Retrieval-Augmented Generation) Pipeline
+# Hard-Gated Multi-Head RAG System
 
-This repository implements a Retrieval-Augmented Generation (RAG) workflow for extracting, chunking, indexing, and querying information from PDF documents using modern LLM and vector database technologies.
+This repository implements a **Secure, Multi-Head Retrieval-Augmented Generation (RAG)** system. It demonstrates architectural isolation where data from different domains (Avionics, Automotive, Off-Highway, Autism) is stored in strictly separated Pinecone namespaces and can only be accessed via a "Hard-Gated" query interface.
 
 ## Features
-- **PDF Extraction**: Extracts text from PDF files using LlamaParse.
-- **Text Chunking**: Splits extracted text into overlapping, context-aware chunks for better retrieval.
-- **Vector Database**: Indexes chunks in Pinecone for semantic search and retrieval.
-- **LLM Q&A**: Uses Groq LLM to answer insurance-related questions based on top search results from Pinecone.
-- **Automated Q&A Logging**: Saves all Q&A results to timestamped text files.
+- **Architectural Isolation**: Data is separated into distinct "Heads" (Namespaces). Cross-contamination is impossible.
+- **Hard-Gated Querying**: Users must explicitly select a Knowledge Head before querying.
+- **PDF Extraction & Chunking**: Automated ingestion pipeline using LlamaParse.
+- **Vector Database**: Indexes chunks in Pinecone with strict namespace segregation.
+- **LLM Q&A**: Uses Groq LLM (Llama 3.3 70B) to answer questions based strictly on the selected head's context.
 
 ## File Overview
-- `main.py`: Orchestrates the full pipeline: PDF extraction, chunking, vector DB indexing, and Q&A loop. Handles query rewriting, Pinecone search, and LLM answer generation.
-- `data_extraction.py`: Contains `DataExtractor` class for extracting text from PDFs or URLs using LlamaParse.
-- `chunks.py`: Contains `Chunking` class for splitting and refining text into overlapping chunks using SentenceChunker and OverlapRefinery.
-- `vectordb.py`: Contains `VectorDB` class for managing Pinecone index creation, upserting chunks, and querying.
-- `requirements.txt`: Lists required Python packages.
+- `ingest.py`: **Run this first.** Handles the ingestion of PDFs. It extracts, chunks, and upserts data into specific Pinecone namespaces (`avionics`, `automotive`, `off_highway`, `autism`).
+- `main.py`: **Run this second.** The interactive query interface. It asks you to select a head and allows you to chat with that specific document set.
+- `vectordb.py`: Manages Pinecone interactions, enforcing namespace isolation.
+- `data_extraction.py` & `chunks.py`: Helper classes for processing PDFs.
 
 ## Quick Start
 1. **Install dependencies**:
@@ -22,41 +21,37 @@ This repository implements a Retrieval-Augmented Generation (RAG) workflow for e
    pip install -r requirements.txt
    ```
 2. **Set up environment variables**:
-   - `PINECONE_API_KEY`: Your Pinecone API key
-   - `LLAMA_CLOUD_API_KEY`: Your LlamaParse API key
-   - (Optional) Add a `.env` file for local development
-3. **Run the pipeline**:
+   Create a `.env` file with:
+   - `PINECONE_API_KEY`
+   - `LLAMA_CLOUD_API_KEY`
+   - `GROQ_API_KEY`
+
+3. **Ingest Data (First Run Only)**:
+   Populate the Pinecone index with the 4 Case Study PDFs.
+   ```bash
+   python ingest.py
+   ```
+
+4. **Run the Secure Query System**:
+   Start the interactive chat.
    ```bash
    python main.py
    ```
-   - Edit the `pdf_path` in `main.py` to point to your PDF file.
+   - Step 1: Select a Head (e.g., "1" for Avionics).
+   - Step 2: Ask questions.
+   - Step 3: Type `back` to switch heads or `Q` to quit.
 
 ## Requirements
 - Python 3.8+
-- Pinecone account and API key
-- LlamaParse API key
-- Groq API key (for LLM Q&A)
+- Pinecone API Key
+- LlamaParse API Key
+- Groq API Key
 
 ## How It Works
-1. **Extract**: `DataExtractor` loads and parses the PDF.
-2. **Chunk**: `Chunking` splits the text into overlapping, context-rich segments.
-3. **Index**: `VectorDB` creates a Pinecone index and upserts the chunks.
-4. **Query & Answer**: For each question, the pipeline rewrites the query, retrieves top results from Pinecone, and uses Groq LLM to generate a professional answer.
-5. **Log**: All Q&A pairs are saved to a timestamped text file.
+1. **Selection**: You "lock in" to a specific namespace (e.g., `autism`).
+2. **Retrieval**: The system searches *only* within that Pinecone namespace.
+3. **Generation**: The LLM answers using *only* the retrieved context. If the answer isn't there, it says so.
 
-## Customization
-- **Questions**: Edit the `questions` list in `main.py` to change the Q&A set.
-- **Chunking**: Adjust chunk size, overlap, and other parameters in `chunks.py`.
-- **Indexing**: Change Pinecone index name or settings in `vectordb.py`.
-
-## Example Output
-- Q&A results are saved as `qa_groq_answers_<timestamp>.txt`.
-
-## License
-This project is for educational and research purposes. Please ensure you comply with the terms of use for all third-party APIs and services.
-
----
-
-Team members:-
+## Team members
 - Priyanshu Singh
 
